@@ -7,6 +7,7 @@ const BEAT = 30000, STALE = 75000, THROTTLE = 4000, SIZE = 96;
 export function initMap({ db, state, wallSize, moveTo }) {
   const box = document.getElementById('miniMap');
   const canvas = box.querySelector('canvas');
+  const dpr = window.devicePixelRatio || 1;
   const strip = document.getElementById('compass');
   const sctx = strip.getContext('2d');
   strip.width = 320 * dpr; strip.height = 34 * dpr;
@@ -43,7 +44,6 @@ export function initMap({ db, state, wallSize, moveTo }) {
     sctx.beginPath(); sctx.moveTo(155, 0); sctx.lineTo(165, 0); sctx.lineTo(160, 7); sctx.fill();
   }
   const ctx = canvas.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
   canvas.width = canvas.height = SIZE * dpr;
   ctx.scale(dpr, dpr);
 
