@@ -2,6 +2,7 @@
 // All logic extracted from index.html for easier maintenance.
 
 import { firebaseConfig } from './config.js';
+import { initMap } from './map.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import {
   getFirestore,
@@ -58,6 +59,7 @@ const state = {
 };
 
 let pinchState = {};
+let miniMap = null;
 
 // ─── DOM ─────────────────────────────────────────────
 const $ = (id) => document.getElementById(id);
@@ -117,6 +119,7 @@ function initView() {
 function updateTransform() {
   wall.style.transform = `translate3d(${state.tx.toFixed(2)}px, ${state.ty.toFixed(2)}px, 0) scale(${state.scale.toFixed(4)})`;
   zoomDisplay.textContent = Math.round(state.scale * 100) + '%';
+  miniMap?.update();
 }
 
 function zoomTo(newScale, mx, my) {
@@ -203,8 +206,12 @@ function initFirestore() {
   onSnapshot(notesCol, (snapshot) => {
     loader.classList.add('hidden');
     snapshot.docChanges().forEach((change) => {
-      if (change.type === 'added') {
-        const data = change.doc.data();
+      if (change.type === 'removed' || change.type === 'modified') {
+        document.getElementById(change.doc.id)?.remove();
+        state.notes.delete(change.doc.id);
+      }
+      if (change.type !== 'removed') {
+        const data = change.doc.data({ serverTimestamps: 'estimate' });
         const id   = change.doc.id;
         const note = {
           id, x: data.x, y: data.y,
@@ -218,10 +225,11 @@ function initFirestore() {
           }) || 'Just now'
         };
         state.notes.set(id, note);
-        renderNote(note, true);
+        renderNote(note, change.type === 'added');
       }
     });
     updateEmptyState();
+    miniMap?.update();
   }, (err) => {
     loader.classList.add('hidden');
     console.error('Firestore error:', err);
@@ -308,6 +316,8 @@ viewport.addEventListener('touchstart', (e) => {
   if (state.modalOpen || state.detailOpen) return;
   if (e.touches.length === 2) {
     e.preventDefault();
+    state.isPanning  = false;
+    state.hasDragged = true;
     const t1 = e.touches[0], t2 = e.touches[1];
     const dist   = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
     const center = { x: (t1.clientX + t2.clientX) / 2, y: (t1.clientY + t2.clientY) / 2 };
@@ -363,6 +373,7 @@ viewport.addEventListener('touchend', (e) => {
       if (t && !t.target.closest('.ui')) {
         const wx = (t.clientX - state.tx) / state.scale;
         const wy = (t.clientY - state.ty) / state.scale;
+        e.preventDefault();
         openModal(wx, wy);
       }
     }
@@ -576,4 +587,13 @@ document.addEventListener('keydown', (e) => {
 // ─── Boot ─────────────────────────────────────────────
 initView();
 initFirestore();
+miniMap = initMap({
+  db, state, wallSize: WALL_SIZE,
+  moveTo(x, y) {
+    if (state.modalOpen || state.detailOpen) return;
+    state.tx = window.innerWidth / 2 - x * state.scale;
+    state.ty = window.innerHeight / 2 - y * state.scale;
+    updateTransform();
+  }
+});
 

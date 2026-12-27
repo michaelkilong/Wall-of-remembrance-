@@ -79,14 +79,21 @@ In Firebase Console, go to **Firestore Database → Rules** and paste:
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    match /presence/{id} {
+      allow read, delete: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['x', 'y', 't'])
+        && request.resource.data.x is number
+        && request.resource.data.y is number
+        && request.resource.data.t == request.time;
+    }
     match /notes/{noteId} {
       allow read: if true;
       allow create: if request.resource.data.name is string
         && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() < 50
+        && request.resource.data.name.size() <= 50
         && request.resource.data.message is string
         && request.resource.data.message.size() > 0
-        && request.resource.data.message.size() < 500
+        && request.resource.data.message.size() <= 500
         && request.resource.data.x is number
         && request.resource.data.y is number;
       allow update, delete: if false;

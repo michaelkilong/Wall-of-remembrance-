@@ -362,3 +362,13 @@ html, body {
   * { animation: none !important; transition: none !important; }
    }
    
+
+/* Mini map */
+.mini-map {
+  position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 4px; border-radius: 10px; pointer-events: auto; text-align: center;
+  background: rgba(13,11,9,0.78); border: 1px solid rgba(201,169,110,0.25);
+}
+.mini-map canvas { display: block; width: 96px; height: 96px; cursor: pointer; overflow: hidden; }
+.mini-map span { display: block; font-size: 0.7rem; color: var(--text-dim); }
+@media (max-width: 800px) { .mini-map { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); right: 10px; } }
